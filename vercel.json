@@ -3,7 +3,7 @@
   "rewrites": [
     {
       "source": "/(.*)",
-      "destination": "https://agrovision-api-86o2.onrender.com/$1"
+      "destination": "https://agrovision-backend-iea2.onrender.com/$1"
     }
   ]
 }
