@@ -8,7 +8,6 @@ import pandas as pd
 from utils.disease import disease_dic
 from utils.fertilizer import fertilizer_dic
 import requests
-import config
 import pickle
 import io
 import torch
@@ -71,25 +70,38 @@ with open(crop_recommendation_model_path, 'rb') as model_file:
 
 
 def weather_fetch(city_name):
-    """Return temperature (Celsius) and humidity for a city, or None."""
-    api_key = config.weather_api_key
-    if not api_key or not city_name:
+    """Return current temperature (Celsius) and relative humidity without an API key."""
+    if not city_name:
         return None
 
     try:
-        response = requests.get(
-            'https://api.openweathermap.org/data/2.5/weather',
-            params={'appid': api_key, 'q': city_name},
+        geocoding_response = requests.get(
+            'https://geocoding-api.open-meteo.com/v1/search',
+            params={'name': city_name, 'count': 1, 'language': 'en', 'format': 'json'},
             timeout=10,
         )
-        response.raise_for_status()
-        weather = response.json()
-        main = weather.get('main')
-        if not main:
+        geocoding_response.raise_for_status()
+        locations = geocoding_response.json().get('results') or []
+        if not locations:
             return None
-        temperature = round(main['temp'] - 273.15, 2)
-        humidity = main['humidity']
-        return temperature, humidity
+
+        location = locations[0]
+        weather_response = requests.get(
+            'https://api.open-meteo.com/v1/forecast',
+            params={
+                'latitude': location['latitude'],
+                'longitude': location['longitude'],
+                'current': 'temperature_2m,relative_humidity_2m',
+            },
+            timeout=10,
+        )
+        weather_response.raise_for_status()
+        current = weather_response.json().get('current') or {}
+        temperature = current.get('temperature_2m')
+        humidity = current.get('relative_humidity_2m')
+        if temperature is None or humidity is None:
+            return None
+        return float(temperature), float(humidity)
     except (requests.RequestException, KeyError, TypeError, ValueError):
         return None
 
