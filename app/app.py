@@ -8,12 +8,12 @@ import pandas as pd
 from utils.disease import disease_dic
 from utils.fertilizer import fertilizer_dic
 import requests
-import pickle
 import io
 import torch
 from torchvision import transforms
 from PIL import Image
 from utils.model import ResNet9
+from utils.crop_model import train_crop_recommendation_model
 
 APP_DIR = Path(__file__).resolve().parent
 
@@ -64,9 +64,16 @@ disease_model.load_state_dict(torch.load(
     disease_model_path, map_location=torch.device('cpu')))
 disease_model.eval()
 
-crop_recommendation_model_path = APP_DIR / 'models' / 'RandomForest.pkl'
-with open(crop_recommendation_model_path, 'rb') as model_file:
-    crop_recommendation_model = pickle.load(model_file)
+# Fail during startup if the disease model cannot execute inference.
+with torch.inference_mode():
+    disease_smoke_output = disease_model(torch.zeros(1, 3, 256, 256))
+if tuple(disease_smoke_output.shape) != (1, len(disease_classes)):
+    raise RuntimeError('Plant disease model returned an unexpected output shape')
+
+# Retrain the small crop classifier from its checked-in source dataset. This
+# avoids loading a pickle created by scikit-learn 0.23.2 with a newer runtime.
+crop_dataset_path = APP_DIR.parent / 'Data-processed' / 'crop_recommendation.csv'
+crop_recommendation_model = train_crop_recommendation_model(crop_dataset_path)
 
 
 def weather_fetch(city_name):
