@@ -1,16 +1,9 @@
 {
   "version": 2,
-  "buildCommand": null,
-  "functions": {
-    "app/index.py": {
-      "runtime": "python3.12",
-      "maxDuration": 60
-    }
-  },
-  "routes": [
+  "rewrites": [
     {
-      "src": "/(.*)",
-      "dest": "app/index.py"
+      "source": "/(.*)",
+      "destination": "https://agrovision-api-86o2.onrender.com/$1"
     }
   ]
 }
