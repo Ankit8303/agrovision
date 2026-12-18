@@ -1,6 +1,7 @@
 # Importing essential libraries and modules
 
-from flask import Flask, render_template, request, Markup
+from flask import Flask, render_template, request, redirect
+from markupsafe import Markup
 import numpy as np
 import pandas as pd
 from utils.disease import disease_dic
@@ -204,7 +205,7 @@ def fert_recommend():
     K = int(request.form['pottasium'])
     # ph = float(request.form['ph'])
 
-    df = pd.read_csv('Data/fertilizer.csv')
+    df = pd.read_csv('app/Data/fertilizer.csv' if os.path.exists('app/Data/fertilizer.csv') else 'Data-processed/fertilizer.csv')
 
     nr = df[df['Crop'] == crop_name]['N'].iloc[0]
     pr = df[df['Crop'] == crop_name]['P'].iloc[0]
